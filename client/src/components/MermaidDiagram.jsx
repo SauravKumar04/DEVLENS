@@ -98,7 +98,7 @@ export default function MermaidDiagram({ chart }) {
 
   return (
     <div
-      className="mermaid-diagram my-5 overflow-auto rounded-xl border border-stone-200 bg-white p-4 sm:p-5"
+      className="mermaid-diagram my-5 max-w-full overflow-x-auto rounded-xl border border-stone-200 bg-white p-3 sm:p-5"
       role="img"
       aria-label="Generated repository architecture diagram"
       dangerouslySetInnerHTML={{ __html: svg }}

@@ -535,7 +535,48 @@ function GenerationSection({ repository, type, onOpenSource, onSaved }) {
     setTimeout(() => setCopied(false), 1800);
   };
 
-  return <SectionShell title={config.title} description={config.description} action={<div className="flex gap-2">{content && <Button variant="secondary" onClick={copy}>{copied ? <FiCheck /> : <FiClipboard />} {copied ? "Copied" : "Copy"}</Button>}<Button onClick={generate} loading={generating}><config.icon /> {content ? "Regenerate" : config.button}</Button></div>}>{updatedAt && <p className="mb-3 text-[11px] text-slate-400">Saved {new Date(updatedAt).toLocaleString()}</p>}{generating && !content ? <div className="flex min-h-96 flex-col items-center justify-center rounded-xl border border-dashed border-stone-300 bg-white"><LoadingSpinner /><p className="mt-4 text-sm font-medium text-slate-600">Combining detected structure with relevant source…</p></div> : content ? <div className="grid gap-5 lg:grid-cols-[1fr_280px]"><div className="rounded-xl border border-stone-200 bg-white p-5 sm:p-7"><div className="markdown max-w-none"><MarkdownContent content={content} simpleTables /></div></div><div className="space-y-2"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Source context</p>{sources.slice(0, 8).map((source, index) => <SourceReference key={`${source.filePath}-${index}`} source={source} onOpen={onOpenSource} />)}</div></div> : <EmptyState icon={config.icon} title={config.empty} description="Generate an analysis grounded in indexed repository facts and source code." action={<Button onClick={generate}>{config.button}</Button>} />}</SectionShell>;
+  const actions = (
+    <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap">
+      {content && (
+        <Button variant="secondary" onClick={copy} className="min-w-0 flex-1 whitespace-nowrap sm:flex-none">
+          {copied ? <FiCheck /> : <FiClipboard />} {copied ? "Copied" : "Copy"}
+        </Button>
+      )}
+      <Button onClick={generate} loading={generating} className="min-w-0 flex-1 whitespace-nowrap sm:flex-none">
+        <config.icon /> {content ? "Regenerate" : config.button}
+      </Button>
+    </div>
+  );
+
+  return (
+    <SectionShell title={config.title} description={config.description} action={actions}>
+      {updatedAt && <p className="mb-3 break-words text-[11px] text-slate-400">Saved {new Date(updatedAt).toLocaleString()}</p>}
+
+      {generating && !content ? (
+        <div className="flex min-h-80 flex-col items-center justify-center rounded-xl border border-dashed border-stone-300 bg-white px-5 text-center sm:min-h-96">
+          <LoadingSpinner />
+          <p className="mt-4 text-sm font-medium leading-6 text-slate-600">Combining detected structure with relevant source…</p>
+        </div>
+      ) : content ? (
+        <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
+          <article className="min-w-0 overflow-hidden rounded-xl border border-stone-200 bg-white p-4 sm:p-6 lg:p-7">
+            <div className="markdown generated-document min-w-0 max-w-none">
+              <MarkdownContent content={content} simpleTables />
+            </div>
+          </article>
+
+          <aside className="min-w-0 space-y-2" aria-label={`${config.title} source context`}>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Source context</p>
+            {sources.length ? sources.slice(0, 8).map((source, index) => (
+              <SourceReference key={`${source.filePath}-${index}`} source={source} onOpen={onOpenSource} />
+            )) : <p className="rounded-lg border border-dashed border-stone-200 bg-white p-3 text-xs text-slate-400">No source references returned.</p>}
+          </aside>
+        </div>
+      ) : (
+        <EmptyState icon={config.icon} title={config.empty} description="Generate an analysis grounded in indexed repository facts and source code." action={<Button onClick={generate}>{config.button}</Button>} />
+      )}
+    </SectionShell>
+  );
 }
 
 function ReviewSection({ repository, onOpenSource, onSaved }) {

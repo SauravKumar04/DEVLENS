@@ -7,6 +7,9 @@ export default function MarkdownContent({ content, simpleTables = false }) {
   return (
     <ReactMarkdown
       components={{
+        table({ children }) {
+          return <div className="markdown-table-scroll"><table>{children}</table></div>;
+        },
         pre({ children }) {
           return children;
         },
@@ -22,7 +25,7 @@ export default function MarkdownContent({ content, simpleTables = false }) {
 
           if (language || code.includes("\n")) {
             return (
-              <SyntaxHighlighter style={oneDark} language={syntaxLanguage} PreTag="div" customStyle={{ borderRadius: "12px", margin: "16px 0", fontSize: "12px" }}>
+              <SyntaxHighlighter style={oneDark} language={syntaxLanguage} PreTag="div" customStyle={{ borderRadius: "12px", margin: "16px 0", maxWidth: "100%", overflowX: "auto", fontSize: "12px" }}>
                 {code}
               </SyntaxHighlighter>
             );
