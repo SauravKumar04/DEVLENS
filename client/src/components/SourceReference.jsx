@@ -6,7 +6,7 @@ export default function SourceReference({ source, onOpen }) {
   const startLine = source.startLine || source.lineNumber || 1;
   const endLine = source.endLine || startLine;
   return (
-    <div className="self-start overflow-hidden rounded-lg border border-stone-200 bg-white text-left">
+    <div className="self-start overflow-hidden rounded-lg border border-orange-100 bg-white text-left">
       <button onClick={() => onOpen?.(source)} className="flex w-full items-center gap-2 px-3 py-2.5 text-xs font-medium text-slate-600 transition hover:bg-orange-50 hover:text-orange-700">
         <FiFileText className="shrink-0 text-orange-600" />
         <span className="min-w-0 flex-1 truncate">{source.filePath}</span>
