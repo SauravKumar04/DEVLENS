@@ -377,6 +377,15 @@ The root `render.yaml` describes the Express web service.
 4. Set `CLIENT_URL` to the deployed Vercel origin. Multiple origins can be comma-separated.
 5. Deploy and verify `/api/health`.
 
+For a manually configured Render Web Service, use:
+
+```text
+Root Directory: server
+Build Command: npm ci && npm run build
+Start Command: npm start
+Health Check Path: /api/health
+```
+
 Repository ZIPs and Git clones use temporary disk storage only. Persistent application data remains in MongoDB Atlas.
 
 ### Frontend on Vercel

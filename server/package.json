@@ -6,6 +6,7 @@
   "main": "server.js",
   "scripts": {
     "dev": "nodemon server.js",
+    "build": "npm run check",
     "start": "node server.js",
     "check": "node --check server.js"
   },
