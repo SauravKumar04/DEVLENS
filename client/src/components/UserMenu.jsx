@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { FiBookOpen, FiChevronDown, FiLogOut } from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthValue as useAuth } from "../context/authContextValue";
+import ConfirmModal from "./ConfirmModal";
 
 export default function UserMenu({ compact = false }) {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const menuRef = useRef(null);
   const navigate = useNavigate();
 
@@ -19,6 +21,7 @@ export default function UserMenu({ compact = false }) {
 
   const handleLogout = () => {
     logout();
+    setConfirmingLogout(false);
     navigate("/");
   };
 
@@ -48,11 +51,20 @@ export default function UserMenu({ compact = false }) {
           <Link to="/how-to-use" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-stone-50 hover:text-slate-900">
             <FiBookOpen /> How to use DevLens
           </Link>
-          <button onClick={handleLogout} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-red-50 hover:text-red-700">
+          <button onClick={() => { setOpen(false); setConfirmingLogout(true); }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-orange-50 hover:text-orange-700">
             <FiLogOut /> Log out
           </button>
         </div>
       )}
+      <ConfirmModal
+        open={confirmingLogout}
+        title="Log out of DevLens?"
+        description="You will need to sign in again to access your repositories and saved conversations."
+        confirmLabel="Log out"
+        tone="warning"
+        onCancel={() => setConfirmingLogout(false)}
+        onConfirm={handleLogout}
+      />
     </div>
   );
 }

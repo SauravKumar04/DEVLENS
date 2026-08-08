@@ -12,7 +12,7 @@ export default function RepositoryCard({ repository, onDelete }) {
   const isFailed = repository.status === "failed";
 
   return (
-    <article className="group self-start overflow-hidden rounded-xl border border-stone-200 bg-white transition hover:border-orange-300">
+    <article className="group self-start overflow-hidden rounded-xl border border-t-2 border-stone-200 border-t-orange-500 bg-white transition duration-200 hover:-translate-y-0.5 hover:border-x-stone-300 hover:border-b-stone-300 hover:shadow-[0_18px_36px_-28px_rgba(15,23,42,.42)]">
       <div className="p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-slate-500">
@@ -24,7 +24,7 @@ export default function RepositoryCard({ repository, onDelete }) {
           </time>
         </div>
 
-        <h2 className="mt-4 truncate text-base font-semibold tracking-[-0.015em] text-slate-950" title={repository.name}>{repository.name}</h2>
+        <h2 className="mt-4 truncate text-[15px] font-semibold tracking-[-0.02em] text-slate-950" title={repository.name}>{repository.name}</h2>
 
         <dl className="mt-5 grid grid-cols-3 gap-3 border-y border-stone-100 py-3.5">
           <div><dt className="text-[10px] font-medium text-slate-400">Files</dt><dd className="mt-1 text-sm font-semibold text-slate-800">{formatNumber(repository.totalFiles)}</dd></div>
@@ -45,11 +45,11 @@ export default function RepositoryCard({ repository, onDelete }) {
           </div>
         )}
 
-        {isFailed && <p className="mt-4 text-xs font-medium text-red-600">Repository processing failed</p>}
+        {isFailed && <p className="mt-4 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">Repository processing failed</p>}
       </div>
 
-      <div className="flex items-center justify-between border-t border-stone-100 px-5 py-3">
-        <Link to={`/repositories/${repository._id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-700 hover:text-orange-800">
+      <div className="flex items-center justify-between border-t border-stone-100 bg-stone-50/40 px-5 py-3">
+        <Link to={`/repositories/${repository._id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-700 transition group-hover:gap-2 hover:text-orange-800">
           {isProcessing ? "View progress" : "Open workspace"} <FiArrowRight />
         </Link>
         <button onClick={() => onDelete(repository)} className="rounded-md p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600" aria-label={`Delete ${repository.name}`}><FiTrash2 /></button>

@@ -73,3 +73,8 @@ body .Toastify__toast-icon { width: 21px; margin-inline-end: 9px; }
 @media (max-width: 480px) {
   body .Toastify__toast-container--bottom-right { right: 10px; bottom: 10px; left: auto; }
 }
+
+@keyframes review-progress {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(410%); }
+}

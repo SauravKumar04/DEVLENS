@@ -245,6 +245,8 @@ function OverviewSection({ repository, conversations, onNavigate, onAskQuestion,
   const languages = Object.entries(repository.languages || {}).sort((a, b) => b[1] - a[1]);
   const intelligence = repository.intelligence || {};
   const SourceIcon = repository.sourceType === "github" ? FiGithub : FiUploadCloud;
+  const languageTotal = languages.reduce((total, [, count]) => total + count, 0);
+  const questionCount = conversations.reduce((total, item) => total + item.messages.filter((message) => message.role === "user").length, 0);
 
   const refreshAnalysis = async () => {
     setRefreshing(true);
@@ -259,20 +261,68 @@ function OverviewSection({ repository, conversations, onNavigate, onAskQuestion,
   };
 
   const intelligenceItems = [
-    { label: "Frontend", value: intelligence.frontendFramework || "Not detected", icon: FiLayers },
-    { label: "Backend", value: intelligence.backendFramework || "Not detected", icon: FiServer },
-    { label: "Database", value: intelligence.database || "Not detected", icon: FiDatabase },
-    { label: "Authentication", value: intelligence.authentication || "Not detected", icon: FiKey }
+    { label: "Frontend", value: intelligence.frontendFramework || "Not detected", icon: FiLayers, border: "border-t-orange-500", iconStyle: "bg-orange-50 text-orange-700" },
+    { label: "Backend", value: intelligence.backendFramework || "Not detected", icon: FiServer, border: "border-t-sky-500", iconStyle: "bg-sky-50 text-sky-700" },
+    { label: "Database", value: intelligence.database || "Not detected", icon: FiDatabase, border: "border-t-violet-500", iconStyle: "bg-violet-50 text-violet-700" },
+    { label: "Authentication", value: intelligence.authentication || "Not detected", icon: FiKey, border: "border-t-emerald-500", iconStyle: "bg-emerald-50 text-emerald-700" }
   ];
 
   return (
-    <SectionShell title={repository.name} description="Detected stack, verified API structure, and the most useful starting points for this codebase." action={<div className="flex gap-2"><Button variant="secondary" onClick={refreshAnalysis} loading={refreshing}><FiRefreshCw /> Refresh analysis</Button><Button onClick={() => onNavigate("chat")}><FiMessageSquare /> Ask a question</Button></div>}>
-      <div className="grid gap-px overflow-hidden rounded-xl border border-stone-200 bg-stone-200 sm:grid-cols-2 lg:grid-cols-4">{intelligenceItems.map((item) => <div key={item.label} className="bg-white p-4"><div className="flex items-center gap-2 text-xs font-medium text-slate-400"><item.icon className="text-orange-600" />{item.label}</div><p className="mt-2 text-sm font-semibold text-slate-900">{item.value}</p></div>)}</div>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><StatCard label="Source files" value={repository.totalFiles.toLocaleString()} icon={FiFileText} hint="Supported files indexed" /><StatCard label="Total lines" value={repository.totalLines.toLocaleString()} icon={FiCode} hint="Across indexed files" /><StatCard label="API routes" value={intelligence.apiCount || 0} icon={FiZap} hint="Deterministically detected" /><StatCard label="Questions" value={conversations.reduce((total, item) => total + item.messages.filter((message) => message.role === "user").length, 0)} icon={FiMessageSquare} hint="Saved in history" /></div>
+    <SectionShell
+      title={repository.name}
+      description="Detected stack, verified API structure, and the most useful starting points for this codebase."
+      action={(
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <Button variant="secondary" onClick={refreshAnalysis} loading={refreshing} loadingLabel="Refreshing…"><FiRefreshCw /> Refresh analysis</Button>
+          <Button onClick={() => onNavigate("chat")}><FiMessageSquare /> Ask a question</Button>
+        </div>
+      )}
+    >
+      <section aria-label="Detected technology stack">
+        <div className="mb-3 flex items-end justify-between gap-4">
+          <div><h2 className="text-sm font-semibold text-slate-950">Detected stack</h2><p className="mt-1 text-xs text-slate-400">Inferred from repository files, imports, and configuration.</p></div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {intelligenceItems.map((item) => (
+            <article key={item.label} className={`rounded-xl border border-t-2 border-stone-200 ${item.border} bg-white p-4`}>
+              <div className="flex items-center gap-3">
+                <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${item.iconStyle}`}><item.icon size={15} /></span>
+                <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{item.label}</p><p className="mt-1 truncate text-sm font-semibold text-slate-900" title={item.value}>{item.value}</p></div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Source files" value={repository.totalFiles.toLocaleString()} icon={FiFileText} hint="Supported files indexed" accent="orange" />
+        <StatCard label="Total lines" value={repository.totalLines.toLocaleString()} icon={FiCode} hint="Across indexed files" accent="sky" />
+        <StatCard label="API routes" value={intelligence.apiCount || 0} icon={FiZap} hint="Detected from route definitions" accent="violet" />
+        <StatCard label="Questions asked" value={questionCount} icon={FiMessageSquare} hint="Saved in chat history" accent="emerald" />
+      </div>
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
         <CodebaseMap intelligence={intelligence} />
-        <div className="rounded-xl border border-stone-200 bg-white p-5"><h2 className="text-sm font-semibold">Repository details</h2><dl className="mt-4 divide-y divide-stone-100 text-sm"><div className="flex items-center justify-between gap-4 py-3 first:pt-0"><dt className="text-slate-500">Imported from</dt><dd className="flex items-center gap-2 text-xs font-medium capitalize"><SourceIcon className="text-orange-600" />{repository.sourceType}</dd></div><div className="flex items-center justify-between py-3"><dt className="text-slate-500">Languages</dt><dd className="text-xs font-medium">{languages.length}</dd></div><div className="flex items-center justify-between py-3"><dt className="text-slate-500">Created</dt><dd className="text-xs font-medium">{new Date(repository.createdAt).toLocaleDateString()}</dd></div>{repository.githubUrl && <div className="pt-3"><a href={repository.githubUrl} target="_blank" rel="noreferrer" className="block truncate text-xs font-medium text-orange-700 hover:underline">View on GitHub</a></div>}</dl></div>
+        <aside className="self-start overflow-hidden rounded-xl border border-stone-200 bg-white">
+          <div className="flex items-start justify-between gap-3 border-b border-stone-100 px-5 py-4">
+            <div><h2 className="text-sm font-semibold text-slate-950">Repository details</h2><p className="mt-1 text-xs text-slate-400">Current index information</p></div>
+            {repository.githubUrl && <a href={repository.githubUrl} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-orange-100 px-2.5 py-1.5 text-[11px] font-semibold text-orange-700 hover:bg-orange-50"><FiGithub /> Open</a>}
+          </div>
+          <dl className="grid grid-cols-2 divide-x divide-stone-100 border-b border-stone-100 text-sm">
+            <div className="px-5 py-3"><dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">Source</dt><dd className="mt-1.5 flex items-center gap-2 text-xs font-semibold capitalize text-slate-800"><SourceIcon className="text-orange-600" />{repository.sourceType}</dd></div>
+            <div className="px-5 py-3"><dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">Created</dt><dd className="mt-1.5 text-xs font-semibold text-slate-800">{new Date(repository.createdAt).toLocaleDateString()}</dd></div>
+          </dl>
+          <div className="px-5 py-4">
+            <div className="flex items-center justify-between"><h3 className="text-xs font-semibold text-slate-800">Primary languages</h3><span className="text-[10px] text-slate-400">{languages.length} detected</span></div>
+            <div className="mt-3 space-y-2.5">
+              {languages.slice(0, 3).map(([language, count]) => {
+                const percentage = languageTotal ? Math.max(Math.round((count / languageTotal) * 100), 1) : 0;
+                return <div key={language}><div className="mb-1.5 flex items-center justify-between gap-3 text-[11px]"><span className="truncate font-medium text-slate-600">{language}</span><span className="shrink-0 tabular-nums text-slate-400">{percentage}%</span></div><div className="h-1 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-orange-500" style={{ width: `${percentage}%` }} /></div></div>;
+              })}
+              {!languages.length && <p className="text-xs text-slate-400">No language data detected.</p>}
+            </div>
+          </div>
+        </aside>
       </div>
 
       <section className="mt-6 overflow-hidden rounded-xl border border-stone-200 bg-white">
@@ -280,7 +330,7 @@ function OverviewSection({ repository, conversations, onNavigate, onAskQuestion,
           <div className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50 text-sm text-orange-600"><FiZap /></span><div><h2 className="text-sm font-semibold text-slate-900">Questions worth asking</h2><p className="mt-0.5 text-xs text-slate-400">Suggested from this repository’s detected structure</p></div></div>
           <span className="hidden text-[11px] font-medium text-slate-400 sm:block">Open in AI chat</span>
         </div>
-        <div className="grid gap-px bg-stone-100 md:grid-cols-2">{(repository.suggestedQuestions?.length ? repository.suggestedQuestions : fallbackSuggestions).map((question, index) => <button key={question} onClick={() => onAskQuestion(question)} className="group flex min-h-16 items-center gap-3 bg-white px-5 py-3.5 text-left transition-colors hover:bg-orange-50/50"><span className="text-[10px] font-semibold tabular-nums text-slate-300">{String(index + 1).padStart(2, "0")}</span><span className="min-w-0 flex-1 text-sm font-medium leading-5 text-slate-700 group-hover:text-slate-950">{question}</span><FiChevronRight className="shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-orange-500" /></button>)}</div>
+        <div className="grid gap-px bg-stone-100 md:grid-cols-2">{(repository.suggestedQuestions?.length ? repository.suggestedQuestions : fallbackSuggestions).map((question, index, questions) => <button key={question} onClick={() => onAskQuestion(question)} className={`group flex min-h-16 items-center gap-3 bg-white px-5 py-3.5 text-left transition-colors hover:bg-orange-50/50 ${questions.length % 2 === 1 && index === questions.length - 1 ? "md:col-span-2" : ""}`}><span className="text-[10px] font-semibold tabular-nums text-slate-300">{String(index + 1).padStart(2, "0")}</span><span className="min-w-0 flex-1 text-sm font-medium leading-5 text-slate-700 group-hover:text-slate-950">{question}</span><FiChevronRight className="shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-orange-500" /></button>)}</div>
       </section>
     </SectionShell>
   );
@@ -317,7 +367,7 @@ function CodebaseMap({ intelligence }) {
         {activeSection.id === "flows" ? (
           activeSection.values.length ? <div className="divide-y divide-stone-100 rounded-lg border border-stone-200 px-3">{activeSection.values.map((connection, index) => <div key={`${connection.method}-${connection.path}-${index}`} className="grid gap-1 py-3 text-xs sm:grid-cols-[70px_1fr_auto] sm:items-center"><span className="font-mono font-semibold text-orange-700">{connection.method}</span><span className="truncate font-mono text-slate-700">{connection.path}</span><span className="truncate text-[11px] text-slate-400">{connection.handler || connection.routeFile}</span></div>)}</div> : <p className="rounded-lg border border-dashed border-stone-200 p-4 text-xs text-slate-400">No frontend-to-route API flows detected.</p>
         ) : (
-          activeSection.values.length ? <div className="grid gap-2 sm:grid-cols-2">{activeSection.values.map((value) => <div key={value} className="flex min-w-0 items-center gap-2 rounded-lg border border-stone-200 px-3 py-2.5"><ActiveIcon className="shrink-0 text-orange-500" /><span className="truncate font-mono text-xs text-slate-700" title={value}>{value}</span></div>)}</div> : <p className="rounded-lg border border-dashed border-stone-200 p-4 text-xs text-slate-400">No {activeSection.title.toLowerCase()} detected.</p>
+          activeSection.values.length ? <div className="grid gap-2 sm:grid-cols-2">{activeSection.values.map((value, index, values) => <div key={value} className={`flex min-w-0 items-center gap-2 rounded-lg border border-stone-200 px-3 py-2.5 ${values.length % 2 === 1 && index === values.length - 1 ? "sm:col-span-2" : ""}`}><ActiveIcon className="shrink-0 text-orange-500" /><span className="truncate font-mono text-xs text-slate-700" title={value}>{value}</span></div>)}</div> : <p className="rounded-lg border border-dashed border-stone-200 p-4 text-xs text-slate-400">No {activeSection.title.toLowerCase()} detected.</p>
         )}
       </div>
     </section>
@@ -387,30 +437,30 @@ function ChatSection({ repository, conversations, currentConversation, setCurren
   const suggestions = repository.suggestedQuestions?.length ? repository.suggestedQuestions : fallbackSuggestions;
   return (
     <div className="relative flex h-full min-h-[calc(100vh-4rem)] flex-col bg-white">
-      <div className="flex min-h-14 items-center gap-2 border-b border-orange-100 bg-white px-3 py-2 sm:px-4">
-        <button type="button" onClick={toggleHistory} className={`inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition ${historyOpen ? "bg-orange-50 text-orange-700" : "text-slate-500 hover:bg-stone-50 hover:text-slate-900"}`} aria-label={historyOpen ? "Collapse chat history" : "Open chat history"}><FiClock /><span className="hidden sm:inline">History</span>{historyOpen && <FiChevronLeft className="hidden md:block" />}</button>
+      <div className="flex min-h-14 items-center gap-2 border-b border-stone-200 bg-white px-3 py-2 sm:px-5">
+        <button type="button" onClick={toggleHistory} className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs font-medium transition ${historyOpen ? "border-orange-200 bg-orange-50 text-orange-700" : "border-transparent text-slate-500 hover:border-stone-200 hover:bg-stone-50 hover:text-slate-900"}`} aria-label={historyOpen ? "Collapse chat history" : "Open chat history"}><FiClock /><span className="hidden sm:inline">History</span>{historyOpen && <FiChevronLeft className="hidden md:block" />}</button>
         <Button variant="secondary" onClick={() => setCurrentConversation(null)} className="rounded-lg px-3 py-2 text-xs"><FiPlus /> New chat</Button>
-        <p className="min-w-0 flex-1 truncate px-2 text-center text-xs font-medium text-slate-500">{currentConversation?.title || "New conversation"}</p>
+        <p className="min-w-0 flex-1 truncate px-2 text-center text-xs font-medium text-slate-600">{currentConversation?.title || `Ask about ${repository.name}`}</p>
         {currentConversation?._id && <button onClick={() => setConversationToDelete(currentConversation)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Delete conversation"><FiTrash2 /></button>}
       </div>
 
       <div className="relative flex min-h-0 flex-1">
         {historyOpen && <button type="button" className="absolute inset-0 z-20 bg-slate-950/20 md:hidden" onClick={toggleHistory} aria-label="Close chat history" />}
         {historyOpen && (
-          <aside className="absolute inset-y-0 left-0 z-30 flex w-72 shrink-0 flex-col border-r border-orange-100 bg-white md:static md:z-auto" aria-label="Chat history">
-            <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3"><div><p className="text-xs font-semibold text-slate-800">Chat history</p><p className="mt-0.5 text-[10px] text-slate-400">{conversations.length} saved</p></div><button type="button" onClick={toggleHistory} className="rounded-md p-1.5 text-slate-400 hover:bg-white hover:text-slate-700" aria-label="Collapse chat history"><FiChevronLeft /></button></div>
+          <aside className="absolute inset-y-0 left-0 z-30 flex w-72 shrink-0 flex-col border-r border-stone-200 bg-stone-50/80 md:static md:z-auto" aria-label="Chat history">
+            <div className="flex items-center justify-between border-b border-stone-200 bg-white/70 px-4 py-3"><div><p className="text-xs font-semibold text-slate-800">Chat history</p><p className="mt-0.5 text-[10px] text-slate-400">{conversations.length} saved</p></div><button type="button" onClick={toggleHistory} className="rounded-md p-1.5 text-slate-400 hover:bg-white hover:text-slate-700" aria-label="Collapse chat history"><FiChevronLeft /></button></div>
             <div className="flex-1 overflow-y-auto p-2">
               {conversations.length ? conversations.map((conversation) => {
                 const active = currentConversation?._id === conversation._id;
-                return <button key={conversation._id} type="button" onClick={() => selectConversation(conversation)} className={`mb-1 w-full rounded-lg px-3 py-2.5 text-left transition ${active ? "bg-orange-50/70 text-slate-900 ring-1 ring-orange-100" : "text-slate-600 hover:bg-stone-50"}`}><p className="truncate text-xs font-medium">{conversation.title}</p><p className="mt-1 text-[10px] text-slate-400">{new Date(conversation.updatedAt || conversation.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</p></button>;
+                return <button key={conversation._id} type="button" onClick={() => selectConversation(conversation)} className={`mb-1 w-full rounded-lg border px-3 py-2.5 text-left transition ${active ? "border-orange-200 bg-white text-slate-900" : "border-transparent text-slate-600 hover:border-stone-200 hover:bg-white"}`}><p className="truncate text-xs font-medium">{conversation.title}</p><p className="mt-1 text-[10px] text-slate-400">{new Date(conversation.updatedAt || conversation.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</p></button>;
               }) : <div className="px-3 py-8 text-center"><FiMessageSquare className="mx-auto text-slate-300" /><p className="mt-2 text-xs text-slate-400">No saved conversations yet</p></div>}
             </div>
           </aside>
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 sm:py-8"><div className="mx-auto max-w-3xl">{!messages.length && <div className="mx-auto max-w-2xl py-6"><span className="flex h-10 w-10 items-center justify-center rounded-xl border border-orange-200 bg-orange-50 text-orange-600"><FiMessageSquare /></span><h1 className="mt-5 text-xl font-semibold tracking-[-0.02em]">What would you like to understand?</h1><p className="mt-2 text-sm leading-6 text-slate-500">Ask about a flow, symbol, route, model, or component. Every answer links back to source.</p><div className="mt-6 grid gap-2 sm:grid-cols-2">{suggestions.slice(0, 4).map((suggestion) => <button key={suggestion} onClick={() => setQuestion(suggestion)} className="group flex min-h-16 items-center justify-between rounded-xl border border-orange-100 bg-white px-4 py-3 text-left text-xs font-medium leading-5 text-slate-600 transition hover:border-orange-300 hover:bg-orange-50/50 hover:text-slate-900"><span>{suggestion}</span><FiChevronRight className="shrink-0 text-slate-300 group-hover:text-orange-500" /></button>)}</div></div>}<div className="space-y-5">{messages.map((message, index) => <ChatMessage key={`${message.role}-${index}`} message={message} onOpenSource={onOpenSource} />)}{sending && <div className="flex items-center gap-3 rounded-xl border border-orange-100 bg-orange-50/40 px-4 py-3 text-xs text-slate-500"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-600"><LoadingSpinner size="small" light /></span>Finding the strongest source matches…</div>}<div ref={bottomRef} /></div></div></div>
-          <div className="shrink-0 border-t border-orange-100 bg-white px-3 py-2.5 sm:px-5"><div className="mx-auto flex max-w-3xl items-center gap-1 rounded-full border border-orange-200 bg-white p-0.5 pl-4 pr-1 transition focus-within:border-orange-400"><Textarea aria-label="Ask about this repository" rows="1" wrapperClassName="min-w-0 flex-1" value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendQuestion(); } }} placeholder={`Ask about ${repository.name}`} className="h-9 max-h-24 min-h-0 border-0 bg-transparent px-0 py-2 text-[13px] leading-5 shadow-none placeholder:text-slate-400 focus:ring-0" /><button type="button" onClick={sendQuestion} disabled={sending || !question.trim()} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-600 text-sm text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300" aria-label="Send question">{sending ? <LoadingSpinner size="small" light /> : <FiArrowUp />}</button></div></div>
+          <div className="flex-1 overflow-y-auto px-4 py-7 sm:px-6 sm:py-9"><div className="mx-auto max-w-3xl">{!messages.length && <div className="mx-auto max-w-2xl py-5 sm:py-8"><span className="flex h-10 w-10 items-center justify-center rounded-xl border border-orange-200 bg-white text-orange-600"><FiMessageSquare /></span><h1 className="mt-5 text-lg font-semibold tracking-[-0.025em] text-slate-950">What would you like to understand?</h1><p className="mt-2 text-sm leading-6 text-slate-500">Ask about a flow, symbol, route, model, or component. Answers include clickable source references.</p><div className="mt-6 grid gap-2 sm:grid-cols-2">{suggestions.slice(0, 4).map((suggestion) => <button key={suggestion} onClick={() => setQuestion(suggestion)} className="group flex min-h-16 items-center justify-between rounded-xl border border-stone-200 border-l-2 border-l-orange-400 bg-white px-4 py-3 text-left text-xs font-medium leading-5 text-slate-600 transition hover:-translate-y-0.5 hover:border-orange-300 hover:text-slate-900"><span>{suggestion}</span><FiChevronRight className="shrink-0 text-slate-300 group-hover:text-orange-500" /></button>)}</div></div>}<div className="space-y-6">{messages.map((message, index) => <ChatMessage key={`${message.role}-${index}`} message={message} onOpenSource={onOpenSource} />)}{sending && <div className="flex items-center gap-3 px-1 py-2 text-xs text-slate-500"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600"><LoadingSpinner size="small" light /></span><div><p className="font-medium text-slate-700">DevLens is thinking</p><p className="mt-0.5 text-[11px] text-slate-400">Finding the strongest source matches…</p></div></div>}<div ref={bottomRef} /></div></div></div>
+          <div className="shrink-0 border-t border-stone-200 bg-white/95 px-3 py-2.5 backdrop-blur sm:px-5"><div className="mx-auto flex max-w-3xl items-center gap-1 rounded-full border border-orange-300 bg-white p-1 pl-4 transition focus-within:border-orange-500"><Textarea aria-label="Ask about this repository" rows="1" wrapperClassName="min-w-0 flex-1" value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendQuestion(); } }} placeholder={`Ask about ${repository.name}`} className="h-8 max-h-24 min-h-0 border-0 bg-transparent px-0 py-1.5 text-[13px] leading-5 shadow-none placeholder:text-slate-400 focus:ring-0" /><button type="button" onClick={sendQuestion} disabled={sending || !question.trim()} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-600 text-sm text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:bg-orange-300" aria-label="Send question">{sending ? <LoadingSpinner size="small" light /> : <FiArrowUp />}</button></div><p className="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-slate-400">Press Enter to send · Shift + Enter for a new line</p></div>
         </div>
       </div>
       <ConfirmModal open={Boolean(conversationToDelete)} title="Delete conversation?" description="This removes the complete question and answer history for this conversation." loading={deleting} onCancel={() => setConversationToDelete(null)} onConfirm={deleteConversation} />
@@ -582,6 +632,7 @@ function GenerationSection({ repository, type, onOpenSource, onSaved }) {
 function ReviewSection({ repository, onOpenSource, onSaved }) {
   const [review, setReview] = useState(repository.codebaseReview || null);
   const [loading, setLoading] = useState(false);
+
   const generate = async () => {
     setLoading(true);
     try {
@@ -596,12 +647,115 @@ function ReviewSection({ repository, onOpenSource, onSaved }) {
     }
   };
 
-  return <SectionShell title="Codebase review" description="Saved, source-linked findings grouped by security, quality, architecture, error handling, and maintainability." action={<Button onClick={generate} loading={loading}><FiShield /> {review ? "Run again" : "Review codebase"}</Button>}>{review?.updatedAt && <p className="mb-3 text-[11px] text-slate-400">Saved {new Date(review.updatedAt).toLocaleString()}</p>}{loading && !review ? <div className="flex min-h-96 flex-col items-center justify-center rounded-xl border border-dashed border-stone-300 bg-white"><LoadingSpinner /><p className="mt-4 text-sm font-medium text-slate-600">Running deterministic checks and grounded AI review…</p></div> : review ? <div><div className="rounded-xl border border-orange-200 bg-orange-50 p-5"><div className="flex items-start gap-3"><FiShield className="mt-0.5 text-orange-600" /><div><p className="text-sm font-semibold text-orange-950">{review.totalFindings} findings · {review.aiAssisted ? "AI-assisted" : "Deterministic review"}</p><p className="mt-1 text-sm leading-6 text-orange-900/70">{review.summary}</p><p className="mt-2 text-xs font-medium text-orange-700">{review.disclaimer}</p></div></div></div><div className="mt-6 space-y-6">{review.categories.map((group) => <div key={group.category}><div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold">{group.category}</h2><span className="text-xs font-medium text-slate-400">{group.findings.length}</span></div>{group.findings.length ? <div className="space-y-3">{group.findings.map((finding, index) => <ReviewFinding key={`${finding.filePath}-${finding.lineNumber}-${index}`} finding={finding} onOpenSource={onOpenSource} />)}</div> : <div className="rounded-xl border border-dashed border-stone-300 bg-white p-4 text-sm text-slate-400">No specific findings in this category.</div>}</div>)}</div></div> : <EmptyState icon={FiShield} title="No review generated yet" description="Run specific checks and an AI-assisted review without claiming a security guarantee." action={<Button onClick={generate}>Review codebase</Button>} />}</SectionShell>;
+  const reviewAction = (
+    <Button
+      variant="accent"
+      onClick={generate}
+      loading={loading}
+      loadingLabel="Reviewing…"
+      className="w-full sm:w-auto"
+    >
+      <FiShield /> {review ? "Run review again" : "Run code review"}
+    </Button>
+  );
+
+  return (
+    <SectionShell
+      title="Codebase review"
+      description="Saved, source-linked findings grouped by security, quality, architecture, error handling, and maintainability."
+      action={reviewAction}
+    >
+      {review?.updatedAt && (
+        <p className="mb-3 flex items-center gap-1.5 text-[11px] text-slate-400">
+          <FiClock /> Saved {new Date(review.updatedAt).toLocaleString()}
+        </p>
+      )}
+
+      {loading && !review ? (
+        <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
+          <div className="h-0.5 w-full overflow-hidden bg-orange-100">
+            <span className="block h-full w-1/3 animate-[review-progress_1.4s_ease-in-out_infinite] bg-orange-500" />
+          </div>
+          <div className="flex min-h-80 flex-col items-center justify-center px-6 text-center">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-orange-200 bg-orange-50 text-orange-600">
+              <FiShield size={19} />
+            </span>
+            <h2 className="mt-4 text-sm font-semibold text-slate-900">Reviewing the codebase</h2>
+            <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">Running deterministic checks and preparing source-linked findings.</p>
+            <div className="mt-5 flex items-center gap-2 text-xs font-medium text-orange-700"><LoadingSpinner size="small" /> This may take a moment</div>
+          </div>
+        </div>
+      ) : review ? (
+        <div>
+          <div className="rounded-xl border border-t-2 border-stone-200 border-t-orange-500 bg-white p-5">
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600"><FiShield /></span>
+              <div>
+                <p className="text-sm font-semibold text-slate-950">{review.totalFindings} findings · {review.aiAssisted ? "AI-assisted" : "Deterministic review"}</p>
+                <p className="mt-1 text-sm leading-6 text-slate-600">{review.summary}</p>
+                <p className="mt-2 text-xs font-medium text-orange-700">{review.disclaimer}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-7 space-y-8">
+            {review.categories.map((group) => (
+              <section key={group.category}>
+                <div className="mb-3 flex items-center justify-between border-b border-stone-200 pb-3">
+                  <h2 className="text-sm font-semibold text-slate-950">{group.category}</h2>
+                  <span className="rounded-md bg-stone-100 px-2 py-1 text-[10px] font-semibold text-slate-500">{group.findings.length} findings</span>
+                </div>
+                {group.findings.length ? (
+                  <div className="space-y-3">
+                    {group.findings.map((finding, index) => (
+                      <ReviewFinding key={`${finding.filePath}-${finding.lineNumber}-${index}`} finding={finding} onOpenSource={onOpenSource} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-stone-300 bg-white p-4 text-sm text-slate-400">No specific findings in this category.</div>
+                )}
+              </section>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <EmptyState
+          icon={FiShield}
+          title="No review generated yet"
+          description="Run specific checks and an AI-assisted review without claiming a security guarantee."
+          action={<Button variant="accent" onClick={generate}><FiShield /> Run code review</Button>}
+        />
+      )}
+    </SectionShell>
+  );
 }
 
 function ReviewFinding({ finding, onOpenSource }) {
-  const severityStyles = { critical: "bg-red-100 text-red-700", high: "bg-orange-100 text-orange-700", medium: "bg-amber-100 text-amber-700", low: "bg-slate-100 text-slate-600" };
-  return <article className="rounded-2xl border border-stone-200 bg-white p-5"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${severityStyles[finding.severity]}`}>{finding.severity}</span><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{finding.source}</span></div><h3 className="mt-3 font-semibold text-slate-900">{finding.issue}</h3><button onClick={() => onOpenSource({ ...finding, startLine: finding.lineNumber, endLine: finding.lineNumber + 4 })} className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-orange-700 hover:underline"><FiFileText /> {finding.filePath}:{finding.lineNumber}</button><pre className="mt-3 max-h-44 overflow-auto rounded-xl bg-slate-950 p-3 text-[11px] leading-5 text-slate-200"><code>{finding.snippet}</code></pre><div className="mt-4 grid gap-4 text-sm md:grid-cols-2"><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Why it matters</p><p className="mt-1.5 leading-6 text-slate-600">{finding.explanation}</p></div><div><p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Suggested fix</p><p className="mt-1.5 leading-6 text-slate-600">{finding.suggestedFix}</p></div></div></article>;
+  const severityStyles = {
+    critical: "border-l-red-500 bg-red-50 text-red-700",
+    high: "border-l-orange-500 bg-orange-50 text-orange-700",
+    medium: "border-l-amber-500 bg-amber-50 text-amber-700",
+    low: "border-l-slate-400 bg-slate-100 text-slate-600"
+  };
+  const severityStyle = severityStyles[finding.severity] || severityStyles.low;
+
+  return (
+    <article className={`rounded-xl border border-l-2 border-stone-200 bg-white p-4 sm:p-5 ${severityStyle.split(" ")[0]}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`rounded-md px-2 py-1 text-[10px] font-bold uppercase ${severityStyle.split(" ").slice(1).join(" ")}`}>{finding.severity}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{finding.source}</span>
+      </div>
+      <h3 className="mt-3 text-sm font-semibold text-slate-900">{finding.issue}</h3>
+      <button onClick={() => onOpenSource({ ...finding, startLine: finding.lineNumber, endLine: finding.lineNumber + 4 })} className="mt-2 inline-flex max-w-full items-center gap-1.5 break-all text-left text-xs font-medium text-orange-700 hover:underline">
+        <FiFileText className="shrink-0" /> {finding.filePath}:{finding.lineNumber}
+      </button>
+      <pre className="mt-3 max-h-44 overflow-auto rounded-lg bg-slate-950 p-3 text-[11px] leading-5 text-slate-200"><code>{finding.snippet}</code></pre>
+      <div className="mt-4 grid gap-4 text-sm md:grid-cols-2">
+        <div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Why it matters</p><p className="mt-1.5 leading-6 text-slate-600">{finding.explanation}</p></div>
+        <div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Suggested fix</p><p className="mt-1.5 leading-6 text-slate-600">{finding.suggestedFix}</p></div>
+      </div>
+    </article>
+  );
 }
 
 function SettingsSection({ repository, onDelete }) {
